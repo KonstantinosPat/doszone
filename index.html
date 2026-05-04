@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DOSZONE — Free Abandonware Games</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --fg: #00ff41;
+    --fg2: #00ff4199;
+    --fg3: #00ff4155;
+    --fg4: #00ff4122;
+    --fg5: #00ff410d;
+    --accent: #ffcc00;
+    --bg: #0a0a0a;
+    --bg2: #111;
+    --btn-fg: #0a0a0a;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'Share Tech Mono', 'Courier New', monospace;
+    min-height: 100vh;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  /* CRT scanlines overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.06) 2px,
+      rgba(0,0,0,0.06) 4px
+    );
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* ── PALETTES ── */
+  body.palette-green {
+    --fg: #00ff41; --fg2: #00ff4199; --fg3: #00ff4155;
+    --fg4: #00ff4122; --fg5: #00ff410d; --accent: #ffcc00;
+    --bg: #0a0a0a; --bg2: #111; --btn-fg: #0a0a0a;
+  }
+  body.palette-amber {
+    --fg: #ffb000; --fg2: #ffb00099; --fg3: #ffb00055;
+    --fg4: #ffb00022; --fg5: #ffb0000d; --accent: #ff6600;
+    --bg: #0c0800; --bg2: #130f00; --btn-fg: #0c0800;
+  }
+  body.palette-gray {
+    --fg: #cccccc; --fg2: #cccccc99; --fg3: #cccccc55;
+    --fg4: #cccccc22; --fg5: #cccccc0d; --accent: #ffffff;
+    --bg: #080808; --bg2: #0f0f0f; --btn-fg: #080808;
+  }
+
+  /* ── STATUS BAR ── */
+  .status-bar {
+    background: var(--fg);
+    color: var(--btn-fg);
+    padding: 4px 24px;
+    font-size: 11px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    letter-spacing: 1px;
+  }
+
+  /* ── PALETTE SWITCHER ── */
+  .palette-switcher {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .palette-switcher span { font-size: 10px; opacity: 0.7; margin-right: 4px; }
+  .pal-btn {
+    width: 14px; height: 14px;
+    border: 1px solid var(--btn-fg);
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .pal-btn:hover, .pal-btn.active { opacity: 1; transform: scale(1.2); }
+  .pal-btn.green { background: #00ff41; }
+  .pal-btn.amber { background: #ffb000; }
+  .pal-btn.gray  { background: #cccccc; }
+
+  /* ── HEADER ── */
+  header {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--fg4);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .logo { font-size: 24px; color: var(--fg); letter-spacing: 3px; }
+  .logo span { color: var(--accent); }
+  .tagline { font-size: 11px; color: var(--fg3); letter-spacing: 1px; margin-top: 3px; }
+  nav { display: flex; gap: 20px; }
+  nav a {
+    color: var(--fg2);
+    font-size: 12px;
+    text-decoration: none;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  nav a:hover { color: var(--accent); }
+
+  /* ── HERO ── */
+  .hero {
+    padding: 32px 24px 24px;
+    border-bottom: 1px solid var(--fg4);
+  }
+  .prompt { font-size: 12px; color: var(--fg3); margin-bottom: 6px; letter-spacing: 1px; }
+  .hero-title {
+    font-size: 32px;
+    color: var(--accent);
+    letter-spacing: 4px;
+    margin-bottom: 10px;
+  }
+  .hero-sub { font-size: 12px; color: var(--fg2); line-height: 1.9; max-width: 580px; }
+  .blink { animation: blink 1s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ── SEARCH ── */
+  .search-bar {
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--fg4);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg2);
+  }
+  .search-prefix { color: var(--accent); font-size: 14px; }
+  .search-input {
+    background: transparent;
+    border: none;
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+    flex: 1;
+    letter-spacing: 0.5px;
+  }
+  .search-input::placeholder { color: var(--fg3); }
+  .result-count { font-size: 11px; color: var(--fg3); white-space: nowrap; }
+
+  /* ── TAGS ── */
+  .tag-row {
+    padding: 10px 24px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--fg4);
+  }
+  .tag {
+    font-size: 10px;
+    color: var(--fg2);
+    border: 1px solid var(--fg3);
+    padding: 3px 9px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .tag.active, .tag:hover {
+    background: var(--fg);
+    color: var(--btn-fg);
+    border-color: var(--fg);
+  }
+
+  /* ── SECTION LABEL ── */
+  .section-label {
+    font-size: 11px;
+    color: var(--fg3);
+    letter-spacing: 2px;
+    padding: 14px 24px 10px;
+    border-bottom: 1px solid var(--fg4);
+  }
+
+  /* ── GAMES GRID ── */
+  .games-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1px;
+    background: var(--fg4);
+    border-top: 1px solid var(--fg4);
+  }
+
+  .game-card {
+    background: var(--bg);
+    padding: 18px 16px;
+    cursor: pointer;
+    transition: background 0.15s;
+    display: flex;
+    flex-direction: column;
+  }
+  .game-card:hover { background: var(--fg5); }
+  .game-card:hover .game-title { color: var(--accent); }
+
+  .game-icon { font-size: 30px; margin-bottom: 10px; display: block; line-height: 1; }
+  .game-title { font-size: 13px; color: var(--fg); letter-spacing: 1px; margin-bottom: 3px; font-weight: bold; }
+  .game-meta { font-size: 10px; color: var(--fg3); margin-bottom: 7px; }
+  .game-genre {
+    font-size: 10px;
+    color: var(--fg2);
+    background: var(--fg5);
+    border: 1px solid var(--fg4);
+    padding: 2px 7px;
+    display: inline-block;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .game-desc { font-size: 11px; color: var(--fg2); line-height: 1.65; flex: 1; }
+  .play-btn {
+    margin-top: 12px;
+    font-size: 10px;
+    color: var(--btn-fg);
+    background: var(--fg);
+    padding: 5px 10px;
+    display: inline-block;
+    cursor: pointer;
+    letter-spacing: 1px;
+    border: none;
+    font-family: inherit;
+    transition: background 0.15s;
+    align-self: flex-start;
+  }
+  .play-btn:hover { background: var(--accent); }
+
+  .no-results {
+    padding: 48px 24px;
+    color: var(--fg3);
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-align: center;
+    display: none;
+    grid-column: 1 / -1;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--fg4);
+    font-size: 11px;
+    color: var(--fg3);
+    letter-spacing: 1px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+</style>
+</head>
+<body class="palette-green">
+
+<!-- STATUS BAR -->
+<div class="status-bar">
+  <span>DOSZONE.EXE v2.0 — FREE ABANDONWARE</span>
+  <div style="display:flex;align-items:center;gap:16px;">
+    <div class="palette-switcher">
+      <span>PALETTE:</span>
+      <div class="pal-btn green active" data-palette="palette-green" title="Green"></div>
+      <div class="pal-btn amber" data-palette="palette-amber" title="Amber"></div>
+      <div class="pal-btn gray"  data-palette="palette-gray"  title="Gray"></div>
+    </div>
+    <span id="clock"></span>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div>
+    <div class="logo">DOS<span>ZONE</span></div>
+    <div class="tagline">// YOUR PORTAL TO CLASSIC PC GAMING — PLAY FREE IN YOUR BROWSER</div>
+  </div>
+  <nav>
+    <a href="#">Library</a>
+    <a href="#">Top Picks</a>
+    <a href="#">About</a>
+    <a href="#">Submit a Game</a>
+  </nav>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="prompt">C:\DOSZONE\&gt; welcome.exe<span class="blink">_</span></div>
+  <div class="hero-title">RELIVE THE GOLDEN AGE</div>
+  <div class="hero-sub">
+    Over 200 classic DOS abandonware games, free to play in your browser. No installation,
+    no signup — just load and play. Preserving the games that defined a generation.
+  </div>
+</div>
+
+<!-- SEARCH -->
+<div class="search-bar">
+  <span class="search-prefix">&gt;</span>
+  <input class="search-input" id="searchInput" placeholder="Search by title, developer, year..." autocomplete="off" />
+  <span class="result-count" id="resultCount"></span>
+</div>
+
+<!-- GENRE TAGS -->
+<div class="tag-row" id="tagRow">
+  <span class="tag active" data-genre="all">ALL</span>
+  <span class="tag" data-genre="action">ACTION</span>
+  <span class="tag" data-genre="rpg">RPG</span>
+  <span class="tag" data-genre="adventure">ADVENTURE</span>
+  <span class="tag" data-genre="strategy">STRATEGY</span>
+  <span class="tag" data-genre="platformer">PLATFORMER</span>
+  <span class="tag" data-genre="puzzle">PUZZLE</span>
+  <span class="tag" data-genre="simulation">SIMULATION</span>
+  <span class="tag" data-genre="sports">SPORTS</span>
+  <span class="tag" data-genre="racing">RACING</span>
+</div>
+
+<div class="section-label" id="sectionLabel">// ALL GAMES</div>
+
+<!-- GAMES GRID -->
+<div class="games-grid" id="gamesGrid">
+  <div class="no-results" id="noResults">NO GAMES FOUND. TRY A DIFFERENT SEARCH.</div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <span>All games are abandonware — free for personal use. We do not profit from these titles.</span>
+  <span>DOSZONE &copy; 2024</span>
+</footer>
+
+<script>
+const GAMES = [
+  { title: "DOOM", dev: "id Software", year: 1993, genre: "action", icon: "👾", desc: "The legendary FPS that defined a genre. Fight demons on Mars and through Hell itself.", link: "https://dos.zone/doom-dec-1993/" },
+  { title: "WOLFENSTEIN 3D", dev: "id Software", year: 1992, genre: "action", icon: "🔫", desc: "Escape Castle Wolfenstein as Allied spy B.J. Blazkowicz. The grandfather of FPS games.", link: "https://dos.zone/wolfenstein-3d-may-1992/" },
+  { title: "QUAKE", dev: "id Software", year: 1996, genre: "action", icon: "💀", desc: "Full 3D dark fantasy FPS. Faster, darker, and more intense than anything before it.", link: "#" },
+  { title: "DUKE NUKEM 3D", dev: "3D Realms", year: 1996, genre: "action", icon: "🕶️", desc: "Duke's back and he's kicking alien butt across a dystopian near-future Earth.", link: "#" },
+  { title: "HERETIC", dev: "Raven Software", year: 1994, genre: "action", icon: "🧙", desc: "Dark fantasy FPS built on the DOOM engine. Fight gargoyles and iron liches.", link: "#" },
+  { title: "BLAKE STONE", dev: "JAM Productions", year: 1993, genre: "action", icon: "🕵️", desc: "Sci-fi FPS spy thriller. Stop a mad scientist from world domination.", link: "#" },
+
+  { title: "MONKEY ISLAND", dev: "LucasArts", year: 1990, genre: "adventure", icon: "🐵", desc: "Guybrush Threepwood wants to be a pirate. A timeless point-and-click masterpiece.", link: "https://dos.zone/the-secret-of-monkey-island-1990/" },
+  { title: "DAY OF THE TENTACLE", dev: "LucasArts", year: 1993, genre: "adventure", icon: "🟣", desc: "Time-traveling adventure to stop a purple tentacle from taking over the world.", link: "#" },
+  { title: "INDIANA JONES: FATE OF ATLANTIS", dev: "LucasArts", year: 1992, genre: "adventure", icon: "🎩", desc: "Indy races the Nazis to the lost city of Atlantis. One of the best adventure games ever.", link: "#" },
+  { title: "SAM & MAX HIT THE ROAD", dev: "LucasArts", year: 1993, genre: "adventure", icon: "🐕", desc: "Freelance Police on a road trip through America's weirdest roadside attractions.", link: "#" },
+  { title: "FULL THROTTLE", dev: "LucasArts", year: 1995, genre: "adventure", icon: "🏍️", desc: "Ben, leader of the Polecats biker gang, is framed for murder. Gritty and cinematic.", link: "#" },
+  { title: "LEISURE SUIT LARRY", dev: "Sierra On-Line", year: 1987, genre: "adventure", icon: "🤵", desc: "Larry Laffer searches for love in all the wrong places in this adult comedy adventure.", link: "#" },
+  { title: "KING'S QUEST V", dev: "Sierra On-Line", year: 1990, genre: "adventure", icon: "👑", desc: "King Graham quests to rescue his family from the evil wizard Mordack.", link: "#" },
+  { title: "GABRIEL KNIGHT", dev: "Sierra On-Line", year: 1993, genre: "adventure", icon: "🦇", desc: "A mystery writer investigates voodoo murders in New Orleans. Dark and atmospheric.", link: "#" },
+
+  { title: "COMMANDER KEEN", dev: "id Software", year: 1990, genre: "platformer", icon: "🚀", desc: "Billy Blaze explores alien worlds in his cardboard spaceship. Classic side-scrolling action.", link: "#" },
+  { title: "PRINCE OF PERSIA", dev: "Brøderbund", year: 1989, genre: "platformer", icon: "⚔️", desc: "Escape the dungeon and rescue the princess before the hourglass runs out.", link: "https://dos.zone/prince-of-persia-1989/" },
+  { title: "JAZZ JACKRABBIT", dev: "Epic MegaGames", year: 1994, genre: "platformer", icon: "🐇", desc: "Blazing-fast green rabbit fights evil turtles across the galaxy.", link: "#" },
+  { title: "COSMO'S COSMIC ADVENTURE", dev: "Apogee Software", year: 1992, genre: "platformer", icon: "👽", desc: "An alien kid searches for his parents across a dangerous alien planet.", link: "#" },
+  { title: "MONUMENT", dev: "Apogee Software", year: 1991, genre: "platformer", icon: "🗿", desc: "Classic shareware platformer with tight controls and creative level design.", link: "#" },
+
+  { title: "ULTIMA IV", dev: "Origin Systems", year: 1985, genre: "rpg", icon: "🏰", desc: "Become the Avatar and achieve spiritual enlightenment. A landmark in RPG design.", link: "#" },
+  { title: "ULTIMA UNDERWORLD", dev: "Blue Sky Productions", year: 1992, genre: "rpg", icon: "🗺️", desc: "First true 3D RPG. Explore a vast underground world in real-time.", link: "#" },
+  { title: "EYE OF THE BEHOLDER", dev: "Westwood Studios", year: 1991, genre: "rpg", icon: "👁️", desc: "D&D dungeon crawler. Descend into Waterdeep's sewer system and fight a beholder.", link: "#" },
+  { title: "BALDUR'S GATE (DOS)", dev: "BioWare", year: 1998, genre: "rpg", icon: "🧝", desc: "Epic D&D RPG. Discover your heritage and stop an iron crisis from destroying the Sword Coast.", link: "#" },
+  { title: "MIGHT AND MAGIC III", dev: "New World Computing", year: 1991, genre: "rpg", icon: "✨", desc: "Explore the world of Terra in this classic CRPG with enormous scope.", link: "#" },
+  { title: "WIZARDRY VII", dev: "Sir-Tech", year: 1992, genre: "rpg", icon: "🔮", desc: "Deep dungeon-crawling RPG. Find the Astral Dominae on the planet Guardia.", link: "#" },
+
+  { title: "CIVILIZATION", dev: "MicroProse", year: 1991, genre: "strategy", icon: "🌍", desc: "Build an empire to stand the test of time. The original 4X strategy masterpiece.", link: "https://dos.zone/sid-meiers-civilization-1991/" },
+  { title: "DUNE II", dev: "Westwood Studios", year: 1992, genre: "strategy", icon: "🏜️", desc: "The game that invented the real-time strategy genre. Harvest spice. Crush enemies.", link: "#" },
+  { title: "WARCRAFT: ORCS & HUMANS", dev: "Blizzard", year: 1994, genre: "strategy", icon: "⚔️", desc: "The original Warcraft. Humans vs Orcs in a war for Azeroth.", link: "#" },
+  { title: "X-COM: UFO DEFENSE", dev: "Microprose", year: 1994, genre: "strategy", icon: "🛸", desc: "Command Earth's defense force against an alien invasion. Turn-based tactical perfection.", link: "#" },
+  { title: "MASTER OF ORION", dev: "MicroProse", year: 1993, genre: "strategy", icon: "🌌", desc: "Conquer the galaxy in this seminal space 4X strategy game.", link: "#" },
+  { title: "COLONIZATION", dev: "MicroProse", year: 1994, genre: "strategy", icon: "⛵", desc: "Colonize the New World, manage trade, and win independence from Europe.", link: "#" },
+
+  { title: "TRANSPORT TYCOON", dev: "MicroProse", year: 1994, genre: "simulation", icon: "🚂", desc: "Build a transport empire from scratch. Trains, planes, ships — you control it all.", link: "#" },
+  { title: "SIMCITY 2000", dev: "Maxis", year: 1993, genre: "simulation", icon: "🏙️", desc: "Build and manage the city of your dreams. The gold standard of city builders.", link: "#" },
+  { title: "THEME PARK", dev: "Bullfrog", year: 1994, genre: "simulation", icon: "🎢", desc: "Design and run your own amusement park. Keep guests happy and profits high.", link: "#" },
+  { title: "PRIVATEER", dev: "Origin Systems", year: 1993, genre: "simulation", icon: "🚀", desc: "Space trading and combat sim set in the Wing Commander universe.", link: "#" },
+  { title: "WING COMMANDER", dev: "Origin Systems", year: 1990, genre: "simulation", icon: "✈️", desc: "Epic space combat simulator with cinematic story and memorable characters.", link: "#" },
+
+  { title: "TETRIS", dev: "Various", year: 1987, genre: "puzzle", icon: "🟦", desc: "The timeless falling block puzzle. Endlessly replayable. Perfectly designed.", link: "#" },
+  { title: "LEMMINGS", dev: "DMA Design", year: 1991, genre: "puzzle", icon: "🐹", desc: "Save the suicidal lemmings by giving them skills to reach the exit.", link: "#" },
+  { title: "THE INCREDIBLE MACHINE", dev: "Dynamix", year: 1993, genre: "puzzle", icon: "⚙️", desc: "Build Rube Goldberg machines to solve bizarre contraption puzzles.", link: "#" },
+  { title: "SOKOBAN", dev: "Thinking Rabbit", year: 1982, genre: "puzzle", icon: "📦", desc: "Push crates onto target squares. Simple concept, fiendishly deep.", link: "#" },
+
+  { title: "NBA LIVE 95", dev: "EA Sports", year: 1994, genre: "sports", icon: "🏀", desc: "The basketball simulation that set the standard for sports games in the 90s.", link: "#" },
+  { title: "FIFA 95", dev: "EA Sports", year: 1994, genre: "sports", icon: "⚽", desc: "EA's classic football sim with full licensed leagues.", link: "#" },
+  { title: "MADDEN NFL 95", dev: "EA Sports", year: 1994, genre: "sports", icon: "🏈", desc: "The iconic American football franchise in its classic DOS form.", link: "#" },
+
+  { title: "GRAND PRIX 2", dev: "MicroProse", year: 1996, genre: "racing", icon: "🏎️", desc: "The ultimate Formula 1 sim of the 90s. Realistic physics and all 1994 F1 circuits.", link: "#" },
+  { title: "ROAD RASH", dev: "Electronic Arts", year: 1994, genre: "racing", icon: "🏍️", desc: "Illegal motorcycle road racing with cops and fists. Brutal and brilliant.", link: "#" },
+  { title: "STUNTS", dev: "Distinctive Software", year: 1990, genre: "racing", icon: "🛣️", desc: "Build crazy stunt tracks and race over loops, jumps, and corkscrews.", link: "#" },
+];
+
+let activeGenre = 'all';
+let searchQuery = '';
+
+function renderGames() {
+  const grid = document.getElementById('gamesGrid');
+  const noResults = document.getElementById('noResults');
+  const label = document.getElementById('sectionLabel');
+  const countEl = document.getElementById('resultCount');
+
+  const filtered = GAMES.filter(g => {
+    const genreMatch = activeGenre === 'all' || g.genre === activeGenre;
+    const q = searchQuery.toLowerCase();
+    const searchMatch = !q || g.title.toLowerCase().includes(q) || g.dev.toLowerCase().includes(q) || String(g.year).includes(q);
+    return genreMatch && searchMatch;
+  });
+
+  const cards = grid.querySelectorAll('.game-card');
+  cards.forEach(c => c.remove());
+
+  countEl.textContent = filtered.length + ' GAME' + (filtered.length !== 1 ? 'S' : '');
+  label.textContent = '// ' + (activeGenre === 'all' ? 'ALL GAMES' : activeGenre.toUpperCase()) + (searchQuery ? ' — SEARCH: ' + searchQuery.toUpperCase() : '');
+
+  if (filtered.length === 0) {
+    noResults.style.display = 'block';
+  } else {
+    noResults.style.display = 'none';
+    filtered.forEach(g => {
+      const card = document.createElement('div');
+      card.className = 'game-card';
+      card.innerHTML = `
+        <span class="game-icon">${g.icon}</span>
+        <div class="game-title">${g.title}</div>
+        <div class="game-meta">${g.dev} &bull; ${g.year}</div>
+        <div class="game-genre">${g.genre.toUpperCase()}</div>
+        <div class="game-desc">${g.desc}</div>
+        <a class="play-btn" href="${g.link}" target="_blank" rel="noopener">[ PLAY NOW ]</a>
+      `;
+      grid.appendChild(card);
+    });
+  }
+}
+
+// Search
+document.getElementById('searchInput').addEventListener('input', e => {
+  searchQuery = e.target.value.trim();
+  renderGames();
+});
+
+// Genre tags
+document.getElementById('tagRow').addEventListener('click', e => {
+  const tag = e.target.closest('.tag');
+  if (!tag) return;
+  document.querySelectorAll('.tag').forEach(t => t.classList.remove('active'));
+  tag.classList.add('active');
+  activeGenre = tag.dataset.genre;
+  renderGames();
+});
+
+// Palette switcher
+document.querySelectorAll('.pal-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.pal-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.body.className = btn.dataset.palette;
+  });
+});
+
+// Clock
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('en-US', { hour12: false }) + ' | ' +
+    now.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }).toUpperCase();
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+renderGames();
+</script>
+</body>
+</html>
